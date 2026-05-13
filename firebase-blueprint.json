@@ -1,0 +1,93 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User account and player profile information.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "email": { "type": "string" },
+        "sports": { 
+          "type": "array",
+          "items": { "type": "string", "enum": ["football", "basketball"] }
+        },
+        "skillLevel": { "type": "string", "enum": ["Beginner", "Intermediate", "Advanced", "Pro"] },
+        "availability": { "type": "string" },
+        "bio": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email"]
+    },
+    "Turf": {
+      "title": "Turf",
+      "description": "Details about a playing field/court.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "location": { "type": "string" },
+        "sport": { "type": "string", "enum": ["football", "basketball"] },
+        "imageUrl": { "type": "string" },
+        "pricePerHour": { "type": "number" },
+        "description": { "type": "string" },
+        "rating": { "type": "number" }
+      },
+      "required": ["id", "name", "location", "sport"]
+    },
+    "Invite": {
+      "title": "Turf Invite",
+      "description": "A session invite created by a user to find others to play with.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "turfId": { "type": "string" },
+        "hostId": { "type": "string" },
+        "sport": { "type": "string", "enum": ["football", "basketball"] },
+        "date": { "type": "string", "format": "date" },
+        "startTime": { "type": "string" },
+        "endTime": { "type": "string" },
+        "slotsTotal": { "type": "integer" },
+        "slotsFilled": { "type": "integer" },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["open", "full", "cancelled", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "turfId", "hostId", "sport", "date", "startTime", "slotsTotal"]
+    },
+    "JoinRequest": {
+      "title": "Join Request",
+      "description": "A request from a user to join a specific invite.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "inviteId": { "type": "string" },
+        "requesterId": { "type": "string" },
+        "hostId": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "rejected"] },
+        "message": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "inviteId", "requesterId", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles by UID"
+    },
+    "/turfs/{turfId}": {
+      "schema": "Turf",
+      "description": "Available turfs/courts"
+    },
+    "/invites/{inviteId}": {
+      "schema": "Invite",
+      "description": "Active and past turf invites"
+    },
+    "/invites/{inviteId}/requests/{requestId}": {
+      "schema": "JoinRequest",
+      "description": "Join requests for a specific invite"
+    }
+  }
+}

@@ -1,0 +1,49 @@
+@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;900&family=JetBrains+Mono:wght@400;500&display=swap');
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Anton", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-accent-orange: #f97316;
+  --color-accent-blue: #3b82f6;
+  --color-pitch-dark: #0a0a0a;
+
+  --animate-infinite-scroll: infinite-scroll 40s linear infinite;
+
+  @keyframes infinite-scroll {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+}
+
+@layer base {
+  body {
+    @apply bg-pitch-dark text-white font-sans antialiased;
+  }
+
+  h1, h2, h3 {
+    @apply font-black uppercase tracking-tighter italic leading-none;
+  }
+}
+
+.brutal-card {
+  @apply bg-neutral-900/50 border-l-4 border-accent-orange p-6 transition-all hover:bg-neutral-800;
+}
+
+.skew-btn {
+  @apply relative inline-block px-8 py-3 bg-accent-orange text-black font-black uppercase text-sm skew-x-[-12deg] transition-all hover:bg-white hover:scale-105 active:scale-95;
+}
+
+.skew-btn-content {
+  @apply block skew-x-[12deg];
+}
+
+.neo-blur {
+  @apply backdrop-blur-md bg-white/5;
+}
+
+.ticker-text {
+  @apply animate-infinite-scroll whitespace-nowrap inline-block;
+}

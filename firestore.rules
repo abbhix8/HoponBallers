@@ -1,0 +1,105 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Users Collection ---
+    match /users/{userId} {
+      allow get: if true; // Public view of profiles (names, photos)
+      allow list: if isSignedIn() && resource.data.uid == request.auth.uid; // Only list self or search by exact UID
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && isValidUser(incoming()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'sports', 'skillLevel', 'availability', 'bio'])
+      );
+
+      function isValidUser(data) {
+        return data.uid == request.auth.uid 
+          && data.displayName is string && data.displayName.size() <= 100
+          && data.email is string && data.email.size() <= 100
+          && (data.photoURL == null || (data.photoURL is string && data.photoURL.size() <= 500))
+          && (data.bio == null || (data.bio is string && data.bio.size() <= 500))
+          && data.sports is list && data.sports.size() <= 2
+          && data.skillLevel in ['Beginner', 'Intermediate', 'Advanced', 'Pro'];
+      }
+    }
+
+    // --- Turfs Collection ---
+    match /turfs/{turfId} {
+      allow read: if true; // Turfs are public
+      // Write access is typically admin-only or system-only. For now, restricted.
+      allow write: if false; 
+    }
+
+    // --- Invites Collection ---
+    match /invites/{inviteId} {
+      allow read: if true; // Board is public
+      allow create: if isSignedIn() && isValidInvite(incoming()) && incoming().hostId == request.auth.uid;
+      allow update: if isSignedIn() && (
+        // Host can update slots or cancel
+        (isOwner(existing().hostId) && isValidInvite(incoming()) && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['slotsFilled', 'status', 'description', 'startTime', 'endTime'])
+        ))
+        // System updates slotsFilled (this is a simplified model, usually handled via transactions/batch)
+        // For client-side, we allow small increments if the user is joining
+        || (incoming().diff(existing()).affectedKeys().hasOnly(['slotsFilled']) && incoming().slotsFilled == existing().slotsFilled + 1 && incoming().slotsFilled <= existing().slotsTotal)
+      );
+      allow delete: if isOwner(existing().hostId) && existing().status == 'cancelled';
+
+      function isValidInvite(data) {
+        return data.id == inviteId
+          && data.turfId is string && data.turfId.size() <= 128
+          && data.hostId == request.auth.uid
+          && data.sport in ['football', 'basketball']
+          && data.slotsTotal is int && data.slotsTotal > 0 && data.slotsTotal <= 50
+          && data.slotsFilled is int && data.slotsFilled >= 0 && data.slotsFilled <= data.slotsTotal
+          && data.status in ['open', 'full', 'cancelled', 'completed'];
+      }
+    }
+
+    // --- Join Requests Subcollection ---
+    match /invites/{inviteId}/requests/{requestId} {
+      allow read: if isSignedIn() && (isOwner(resource.data.requesterId) || isOwner(resource.data.hostId));
+      allow create: if isSignedIn() && isValidRequest(incoming()) 
+        && incoming().requesterId == request.auth.uid
+        && incoming().inviteId == inviteId;
+      allow update: if isSignedIn() && (
+        // Requester can cancel/update message
+        (isOwner(existing().requesterId) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'message']) && incoming().status == 'cancelled')
+        // Host can accept/reject
+        || (isOwner(existing().hostId) && incoming().diff(existing()).affectedKeys().hasOnly(['status']) && incoming().status in ['accepted', 'rejected'])
+      );
+
+      function isValidRequest(data) {
+        return data.id == requestId
+          && data.inviteId == inviteId
+          && data.requesterId == request.auth.uid
+          && data.status in ['pending', 'accepted', 'rejected', 'cancelled']
+          && (data.message == null || (data.message is string && data.message.size() <= 200));
+      }
+    }
+  }
+}
